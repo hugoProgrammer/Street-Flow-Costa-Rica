@@ -1,0 +1,234 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../app/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  CLIENTE
+  ADMIN
+}
+
+enum EstadoOrden {
+  RECIBIDO
+  PAGADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+enum TipoMovimiento {
+ ENTRADA
+ MERMA
+ DEVOLUCION
+ AJUSTE
+}
+
+
+
+model Usuario {
+  id           Int        @id @default(autoincrement())
+  nombre       String
+  email        String     @unique
+  passwordHash String
+  rol          Rol        @default(CLIENTE)
+  activo       Boolean    @default(true)
+  creadoEn     DateTime   @default(now())
+
+  direcciones  Direccion[]
+  carrito      Carrito?
+  ordenes      Orden[]
+  movimientos MovimientoInventario[]
+}
+
+model Direccion {
+  id        Int     @id @default(autoincrement())
+  usuarioId Int
+  provincia String
+  canton    String
+  distrito  String
+  detalle   String
+  telefono  String
+
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+}
+
+
+
+model Categoria {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique
+  slug      String     @unique
+  productos Producto[]
+}
+
+model Marca {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique
+  productos Producto[]
+}
+
+model Drop {
+  id        Int        @id @default(autoincrement())
+  nombre    String
+  inicio    DateTime
+  fin       DateTime
+  productos Producto[]
+}
+
+model Producto {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  nombre      String
+  descripcion String
+  atributos   Json     @default("{}") 
+  publicado   Boolean  @default(false)
+  creadoEn    DateTime @default(now())
+
+  categoriaId Int
+  marcaId     Int
+  dropId      Int?
+
+  categoria   Categoria  @relation(fields: [categoriaId], references: [id])
+  marca       Marca      @relation(fields: [marcaId], references: [id])
+  drop        Drop?      @relation(fields: [dropId], references: [id])
+
+  variantes   Variante[]
+  imagenes    ImagenProducto[]
+
+  @@index([categoriaId])
+  @@index([marcaId])
+  @@index([dropId])
+}
+
+model ImagenProducto {
+  id         Int      @id @default(autoincrement())
+  productoId Int
+  url        String
+  orden      Int      @default(0)
+
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@index([productoId])
+}
+
+model Variante {
+  id         Int     @id @default(autoincrement())
+  productoId Int
+  sku        String  @unique
+  talla      String
+  color      String
+  precio     Decimal @db.Decimal(10, 2) // CRC
+  stock      Int     @default(0)
+
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  itemsCarrito ItemCarrito[]
+  itemsOrden   ItemOrden[]
+  movimientos MovimientoInventario[]
+
+  @@unique([productoId, talla, color])
+}
+
+
+model Carrito {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int      @unique
+  actualizadoEn DateTime @updatedAt
+
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  items         ItemCarrito[]
+}
+
+model ItemCarrito {
+  id         Int      @id @default(autoincrement())
+  carritoId  Int
+  varianteId Int
+  cantidad   Int
+
+  carrito    Carrito  @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+  variante   Variante @relation(fields: [varianteId], references: [id], onDelete: Cascade)
+
+  @@unique([carritoId, varianteId])
+}
+
+
+
+model Orden {
+  id                Int         @id @default(autoincrement())
+  usuarioId         Int?
+  estado            EstadoOrden @default(RECIBIDO)
+  subtotal          Decimal     @db.Decimal(10, 2)
+  iva               Decimal     @db.Decimal(10, 2)
+  envio             Decimal     @db.Decimal(10, 2)
+  total             Decimal     @db.Decimal(10, 2)
+  clienteSnapshot   Json     
+  direccionSnapshot Json        
+  creadaEn          DateTime    @default(now())
+
+  usuario           Usuario?    @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  items             ItemOrden[]
+  pago              Pago?
+
+  @@index([usuarioId])
+  @@index([estado])
+}
+
+model ItemOrden {
+  id             Int      @id @default(autoincrement())
+  ordenId        Int
+  varianteId     Int?
+  cantidad       Int
+  precioUnitario Decimal  @db.Decimal(10, 2) // congelado al comprar
+  snapshot       Json     // nombre, marca, talla, color, sku, imagen
+
+  orden          Orden     @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  variante       Variante? @relation(fields: [varianteId], references: [id], onDelete: SetNull)
+
+  @@index([ordenId])
+}
+
+model Pago {
+  id        Int      @id @default(autoincrement())
+  ordenId   Int      @unique
+  metodo    String   // simulado
+  aprobado  Boolean
+  referencia String?
+  creadoEn  DateTime @default(now())
+
+  orden     Orden    @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+}
+
+
+model TarifaEnvio {
+  id        Int     @id @default(autoincrement())
+  provincia String  @unique
+  monto     Decimal @db.Decimal(10, 2)
+}
+
+model Parametro {
+  clave String @id // ej. "IVA"
+  valor String
+}
+
+model MovimientoInventario {
+  id         Int            @id @default(autoincrement())
+  varianteId Int
+  usuarioId  Int?
+  tipo       TipoMovimiento
+  cantidad   Int            // positiva suma, negativa resta
+  motivo     String
+  stockFinal Int            // stock resultante tras el movimiento
+  creadoEn   DateTime       @default(now())
+
+  variante   Variante       @relation(fields: [varianteId], references: [id], onDelete: Cascade)
+  usuario    Usuario?       @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([creadoEn])
+}

@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    container_name: streetflow-db
+    environment:
+      POSTGRES_USER: streetflow
+      POSTGRES_PASSWORD: streetflow
+      POSTGRES_DB: streetflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - streetflow-data:/var/lib/postgresql/data
+
+volumes:
+  streetflow-data:

@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Colores y fuentes tomados del Figma de Street Flow */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-rojo: #d62828;
+  --color-rojo-oscuro: #b81f1f;
+  --color-tinta: #1a1c1c;
+  --color-carbon: #2f3131;
+  --color-humo: #f9f9f9;
+  --color-borde: #eeeeee;
+  --color-gris: #5f5e5e;
+  --color-stock: #047857;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-titulo: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-texto: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-tinta);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Clases reutilizables: se definen una vez y se usan en todas las pantallas */
+@layer components {
+  .etiqueta {
+    @apply font-titulo text-[10px] font-bold uppercase tracking-widest;
+  }
+  .titulo {
+    @apply font-titulo font-bold uppercase leading-none tracking-tight;
+  }
+  .tarjeta {
+    @apply border border-borde bg-white shadow-sm;
+  }
+  .campo {
+    @apply w-full bg-humo px-4 py-3 text-sm text-tinta outline-none ring-1 ring-borde focus:ring-2 focus:ring-rojo;
+  }
+  .btn-rojo {
+    @apply font-titulo inline-flex items-center justify-center gap-2 bg-rojo px-5 py-3 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-rojo-oscuro disabled:opacity-50;
+  }
+  .btn-carbon {
+    @apply font-titulo inline-flex items-center justify-center gap-2 bg-carbon px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-tinta disabled:opacity-50;
+  }
+  .btn-borde {
+    @apply font-titulo inline-flex items-center justify-center gap-2 border border-tinta px-5 py-3 text-xs font-bold uppercase tracking-wider text-tinta transition hover:bg-tinta hover:text-white;
+  }
 }
